@@ -23,7 +23,7 @@ jobs:
         run: |
           NAME="Easy2USB-v${GITHUB_REF_NAME#v}"
           mkdir -p dist/Easy2USB
-          cp -r Easy2USB-Server.bat Easy2USB-Client.bat VERSION LICENSE README.md CHANGELOG.md scripts dist/Easy2USB/
+          cp -r Easy2USB-Server.bat Easy2USB-Client.bat VERSION LICENSE README.md README.zh-TW.md CHANGELOG.md scripts dist/Easy2USB/
           cd dist
           zip -r -X "$NAME.zip" Easy2USB
           sha256sum "$NAME.zip" > "$NAME.zip.sha256"

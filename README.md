@@ -1,87 +1,107 @@
+**English** | [正體中文](README.zh-TW.md)
+
 # Easy2USB
 
-把一台 Windows 電腦上的 USB 裝置，透過網路給其他電腦或 Hyper-V 虛擬機使用。
-全中文圖形介面，按鈕點一點就能完成安裝、分享和連接。
+Share USB devices plugged into one Windows PC with other PCs or Hyper-V virtual machines on your home network.
+Install, share and attach with a few clicks — no command line needed.
 
-底層使用兩個開源專案（安裝時自動下載）：
+Easy2USB is a friendly front end for two open-source projects, downloaded automatically during setup:
 
-- 伺服器端：[usbipd-win](https://github.com/dorssel/usbipd-win)
-- 使用者端：[usbip-win2](https://github.com/vadimgrn/usbip-win2)
+- Server: [usbipd-win](https://github.com/dorssel/usbipd-win)
+- Client: [usbip-win2](https://github.com/vadimgrn/usbip-win2)
 
-## 功能
+> The app's interface is currently in Traditional Chinese. English UI is planned.
 
-- 一鍵安裝伺服器端／使用者端，自動設定服務和防火牆
-- 裝置清單直接顯示狀態：未分享、已分享、被哪台電腦使用中
-- 支援 Hyper-V 虛擬機（Default Switch／內部交換器）
-- 使用者端可以記住裝置、一鍵重新連接，也能在登入 Windows 時自動連接
-- 內建線上更新：有新版本時，標題列會出現「立即更新」按鈕
+## Screenshots
 
-## 需求
+UI preview (mockups of the v1.0 design):
 
-- Windows 10 1903 以上（64 位元）、Windows 11
-- 系統管理員權限
-- 安裝時需要網路
-
-## 下載與使用
-
-1. 到 [Releases](../../releases/latest) 下載最新的 `Easy2USB-vX.Y.Z.zip`，**整個資料夾解壓縮**出來
-2. **USB 插著的那台**：雙擊 `Easy2USB-Server.bat` → 按「安裝」→ 在清單裡按「分享」
-3. **要用 USB 的那台**：雙擊 `Easy2USB-Client.bat` → 按「安裝」→ 輸入伺服器的電腦名稱或 IP → 按「連線」→ 按「連接」
-
-### Hyper-V：多個 USB 分給多台虛擬機
-
-1. 主機用伺服器端分享所有要用的 USB，勾選「允許誰連進來 → Hyper-V 虛擬機」
-2. 每台虛擬機各自安裝使用者端，連接自己要用的那一個
-3. 勾選「登入 Windows 時自動連接」，虛擬機開機就會自動接上
-
-虛擬機用 Default Switch 時，建議輸入主機的**電腦名稱**，因為主機在那個網段的 IP 每次重開機都可能改變。
-
-## 常見問題
-
-| 狀況 | 處理方式 |
+| Server — the PC with the USB devices | Client — the PC or VM that uses them |
 | --- | --- |
-| 使用者端顯示「連不到」 | 伺服器端服務要在執行；網路類型要是「私人」；虛擬機要勾選 Hyper-V；有第三方防火牆的話要允許 TCP 3240 |
-| 分享失敗 | 裝置被主機的程式佔用 → 關掉那個程式，或用「⋯ → 強制分享」 |
-| 連接失敗 | 剛安裝完使用者端的話，先重新開機 |
-| BUSID 變了 | USB 換了插孔。請固定插同一個孔 |
-| 音效卡、Webcam 斷斷續續 | 即時串流裝置對網路延遲很敏感，建議走有線網路 |
+| ![Server](docs/images/server-en.png) | ![Client](docs/images/client-en.png) |
 
-## 安全提醒
+## Features
 
-USB/IP 的傳輸沒有加密。防火牆規則只開放同網段和 Hyper-V 內部網路連入，請只在家裡或信任的網路使用，不要把 TCP 3240 開到公網。
+- One-click setup for server and client: service and firewall configured for you
+- Clear device status: not shared, shared, or in use (and by which PC)
+- Hyper-V VM support (Default Switch / internal switches)
+- Client remembers devices, re-attaches them in one click, and can auto-connect at Windows sign-in
+- Built-in online update from GitHub Releases, with SHA256 verification and automatic rollback
 
-## 專案結構
+## Requirements
+
+- Windows 10 version 1903 or later (64-bit), or Windows 11
+- Administrator rights
+- Internet access during setup
+
+## Getting started
+
+1. Download `Easy2USB-vX.Y.Z.zip` from [Releases](../../releases/latest) and **extract the whole folder**
+2. **On the PC with the USB devices:** run `Easy2USB-Server.bat` → Install → click **Share** next to a device
+3. **On the PC or VM that will use them:** run `Easy2USB-Client.bat` → Install → enter the server's PC name or IP → **Connect** → **Attach**
+
+### Hyper-V: give each VM its own USB device
+
+1. On the host, share every device you need and tick **Who can connect → Hyper-V VMs**
+2. Install the client in each VM and attach the device that VM should use
+3. Tick **Auto-connect at Windows sign-in** so each VM re-attaches its device after a reboot
+
+With the Default Switch, enter the host's **PC name** rather than its IP: the host's address on that switch can change after every reboot.
+
+## Network and security
+
+**Designed for your home network.** Remote connections are blocked by two layers:
+
+1. **Your router.** Home routers block unsolicited connections from the internet. Unless you forward TCP port 3240 (or put the PC in a DMZ), nobody outside can reach it.
+2. **Windows Firewall.** Easy2USB only opens TCP 3240 to the same local subnet and to Hyper-V internal networks. Everything else is still blocked.
+
+Things to keep in mind:
+
+- **USB/IP has no password and no encryption.** Anyone on the *same* local network can see and attach the devices you share. That's fine at home; avoid sharing on dorm, office or café networks.
+- **Don't port-forward 3240** to the internet. For remote use, connect through a VPN first.
+- Switching a network to **Private** (offered during setup) also enables Windows file sharing discovery on that network — only do it on your own network.
+- Clients should only connect to servers you trust: the client installs a kernel-mode virtual USB driver.
+- Updates run with administrator rights. Maintainers: protect the GitHub account with 2FA.
+- Keep the Easy2USB folder somewhere only you can write to (e.g. inside your user folder), because auto-connect runs its scripts with elevated rights.
+
+## Troubleshooting
+
+| Problem | What to do |
+| --- | --- |
+| Client shows "can't connect" | The server's service must be running; the network must be Private; for VMs, tick Hyper-V on the server; allow TCP 3240 in any third-party firewall |
+| Share fails | The device is busy on the server — close that program, or use **⋯ → Force share** |
+| Attach fails | Restart the client PC once after installing the client |
+| BUSID changed | The device was moved to another USB port — keep it in the same port |
+| Audio or webcam stutters | Real-time streaming devices are latency-sensitive; prefer wired Ethernet |
+
+## Project layout
 
 ```
-Easy2USB-Server.bat      伺服器端啟動程式（自動要求系統管理員權限）
-Easy2USB-Client.bat      使用者端啟動程式
-VERSION                  目前版本，線上更新用它比對
+Easy2USB-Server.bat       Server launcher (asks for admin rights)
+Easy2USB-Client.bat       Client launcher
+VERSION                   Current version, compared by the updater
 scripts/
-  Server-GUI.ps1         伺服器端介面
-  Client-GUI.ps1         使用者端介面
-  Install-Server.ps1     安裝 usbipd-win、服務、防火牆
-  Install-Client.ps1     安裝 usbip-win2
-  Client-AutoConnect.ps1 登入時自動連接（排程工作呼叫）
-  Common.ps1             共用函式
-  GuiCommon.ps1          介面元件、配色、更新提示
-  Updater.ps1            線上更新（含 GitHub 專案設定）
-  Apply-Update.ps1       關閉主程式後覆蓋檔案、失敗自動還原
+  Server-GUI.ps1          Server window
+  Client-GUI.ps1          Client window
+  Install-Server.ps1      Installs usbipd-win, service, firewall rules
+  Install-Client.ps1      Installs usbip-win2
+  Client-AutoConnect.ps1  Auto-connect at sign-in (scheduled task)
+  Common.ps1              Shared helpers
+  GuiCommon.ps1           UI components, colors, update banner
+  Updater.ps1             Online update (GitHub repo settings)
+  Apply-Update.ps1        Replaces files after the app closes; rolls back on failure
 ```
 
-## 發佈新版本（維護者）
+## Releasing (maintainers)
 
-1. 修改 `VERSION`（例如 `1.1.0`），並在 `CHANGELOG.md` 寫下變更
-2. Commit 後打 tag 並推上去：
-   ```
-   git tag v1.1.0
-   git push origin main --tags
-   ```
-3. GitHub Actions 會自動打包 `Easy2USB-v1.1.0.zip` 與 `.sha256`，並建立 Release
-4. 使用者打開程式時會看到「有新版本」，按下即可更新（會驗證 SHA256，失敗會自動還原）
+1. Bump `VERSION` (e.g. `1.1.0`) and add notes to `CHANGELOG.md`, then push to `main`
+2. On GitHub, **Draft a new release** with a new tag matching the version (e.g. `v1.1.0`) and publish it
+3. GitHub Actions builds `Easy2USB-v1.1.0.zip` and its `.sha256` and attaches them to the release
+4. Existing users see an **update available** button the next time they open the app
 
-> tag 必須和 `VERSION` 一致，否則打包會失敗。
+The tag must match `VERSION`, or the build fails.
 
-## 授權
+## License
 
-Easy2USB 本身採用 [MIT License](LICENSE)。
-usbipd-win 與 usbip-win2 不包含在本專案中，是安裝時從它們的官方來源下載，各自依照其授權條款使用。
+Easy2USB is released under the [MIT License](LICENSE).
+usbipd-win and usbip-win2 are not bundled; they are downloaded from their official sources during setup and are used under their own licenses.
