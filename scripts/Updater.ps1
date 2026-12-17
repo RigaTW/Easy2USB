@@ -24,7 +24,7 @@ $Script:ReleaseQuery = {
         [pscustomobject]@{
             Ok = [bool]$zip; Version = ($r.tag_name -replace '^[vV]', ''); Page = $r.html_url; Notes = [string]$r.body
             ZipUrl = $zip.browser_download_url; ShaUrl = $sha.browser_download_url
-            Error = $(if ($zip) { '' } else { '這個版本沒有 .zip 安裝包' })
+            Error = $(if ($zip) { '' } else { 'NOZIP' })
         }
     } catch {
         [pscustomobject]@{ Ok = $false; Error = $_.Exception.Message }
@@ -50,7 +50,7 @@ function Start-AppUpdate($Info, [string]$RelaunchBat) {
         if ($shaText -is [byte[]]) { $shaText = [Text.Encoding]::ASCII.GetString($shaText) }
         $expected = ([regex]::Match($shaText, '[0-9a-fA-F]{64}')).Value
         $actual = (Get-FileHash -Path $zip -Algorithm SHA256).Hash
-        if (-not $expected -or $expected -ne $actual) { throw '下載的檔案驗證失敗（SHA256 不符），已取消更新。' }
+        if (-not $expected -or $expected -ne $actual) { throw (T 'upd.shaFail') }
     }
 
     $extract = Join-Path $work 'extracted'
@@ -58,7 +58,7 @@ function Start-AppUpdate($Info, [string]$RelaunchBat) {
     $src = $extract
     if (-not (Test-Path (Join-Path $src 'VERSION'))) {
         $sub = Get-ChildItem $extract -Directory | Where-Object { Test-Path (Join-Path $_.FullName 'VERSION') } | Select-Object -First 1
-        if (-not $sub) { throw '安裝包格式不正確（找不到 VERSION）。' }
+        if (-not $sub) { throw (T 'upd.badPkg') }
         $src = $sub.FullName
     }
 

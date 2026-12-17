@@ -12,7 +12,9 @@ $backup = Join-Path $env:TEMP ('Easy2USB-backup-' + (Get-Date -Format 'yyyyMMdd-
 & robocopy.exe $Source $Target /E /R:3 /W:1 /NFL /NDL /NJH /NJS /NP | Out-Null
 if ($LASTEXITCODE -ge 8) {
     & robocopy.exe $backup $Target /E /R:3 /W:1 /NFL /NDL /NJH /NJS /NP | Out-Null
-    [void][System.Windows.Forms.MessageBox]::Show("更新失敗，已還原成原本的版本。`r`n備份在：$backup", 'Easy2USB', 'OK', 'Error')
+    $msg = "Update failed; the previous version was restored.`r`nBackup: $backup"
+    try { . (Join-Path $Target 'scripts\Lang.ps1'); $msg = T 'upd.applyFail' $backup } catch {}
+    [void][System.Windows.Forms.MessageBox]::Show($msg, 'Easy2USB', 'OK', 'Error')
 } else {
     Remove-Item $backup -Recurse -Force -ErrorAction SilentlyContinue
 }

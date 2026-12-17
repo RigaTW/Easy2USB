@@ -17,7 +17,7 @@ $Script:Col = @{
     PurpleBg = C '#EDE9FE'; Purple = C '#5B21B6'
 }
 
-$UiFace = 'Microsoft JhengHei UI'
+$UiFace = if ($Lang -eq 'zh-TW') { 'Microsoft JhengHei UI' } else { 'Segoe UI' }
 $Script:F = @{
     Body  = New-Object System.Drawing.Font($UiFace, 10)
     Small = New-Object System.Drawing.Font($UiFace, 9)
@@ -185,7 +185,7 @@ function Initialize-UpdateUi($Form, $Badge, [string]$RelaunchBat) {
 
 function Show-UpdateBadge($Info) {
     $Script:UpdInfo = $Info
-    $Script:UpdBadge.Text = "有新版本 v$($Info.Version)・立即更新"
+    $Script:UpdBadge.Text = T 'g.upd.badge' $Info.Version
     $Script:UpdBadge.Width = [System.Windows.Forms.TextRenderer]::MeasureText($Script:UpdBadge.Text, $Script:UpdBadge.Font).Width + 28
     $Script:UpdBadge.Left = $Script:UpdBadge.Tag - $Script:UpdBadge.Width
     $Script:UpdBadge.Visible = $true
@@ -194,26 +194,53 @@ function Show-UpdateBadge($Info) {
 function Invoke-UpdateNow {
     $i = $Script:UpdInfo
     if (-not $i) { return }
-    $notes = if ($i.Notes) { "`r`n`r`n更新內容：`r`n" + ($i.Notes.Substring(0, [Math]::Min(600, $i.Notes.Length))) } else { '' }
-    if (-not (Ask-YesNo "要從 v$AppVersion 更新到 v$($i.Version) 嗎？`r`n程式會關閉，更新完自動重新開啟。分享和連線設定都會保留。$notes")) { return }
+    $notes = if ($i.Notes) { (T 'g.upd.notes') + ($i.Notes.Substring(0, [Math]::Min(600, $i.Notes.Length))) } else { '' }
+    if (-not (Ask-YesNo (T 'g.upd.confirm' $AppVersion $i.Version $notes))) { return }
     try {
         Use-Busy $Script:UpdForm { Start-AppUpdate $i $Script:UpdBat }
         $Script:UpdForm.Close()
-    } catch { Show-Msg ("更新失敗：`r`n" + $_.Exception.Message) 'Error' }
+    } catch { Show-Msg (T 'g.upd.failed' $_.Exception.Message) 'Error' }
 }
 
 # 手動檢查（設定選單）
 function Invoke-UpdateCheck {
-    if (-not (Test-UpdateConfigured)) { Show-Msg "這個版本還沒設定 GitHub 專案位址，無法檢查更新。`r`n（scripts\Updater.ps1 裡的 AppRepoOwner）"; return }
+    if (-not (Test-UpdateConfigured)) { Show-Msg (T 'g.upd.noConfig'); return }
     $r = Use-Busy $Script:UpdForm { & $ReleaseQuery $AppRepoOwner $AppRepoName }
-    if (-not $r -or -not $r.Ok) { Show-Msg ("檢查更新失敗：" + $r.Error) 'Warning'; return }
+    if (-not $r -or -not $r.Ok) {
+        $why = if ($r -and $r.Error -eq 'NOZIP') { T 'upd.noZip' } elseif ($r) { $r.Error } else { '' }
+        Show-Msg (T 'g.upd.checkFail' $why) 'Warning'; return
+    }
     if (Test-NewerVersion $r.Version $AppVersion) { Show-UpdateBadge $r; Invoke-UpdateNow }
-    else { Show-Msg "目前已是最新版本（v$AppVersion）。" }
+    else { Show-Msg (T 'g.upd.latest' $AppVersion) }
 }
 
-function Open-ProjectPage { if (Test-UpdateConfigured) { Start-Process $AppRepoUrl } else { Show-Msg '還沒設定 GitHub 專案位址。' } }
+function Open-ProjectPage { if (Test-UpdateConfigured) { Start-Process $AppRepoUrl } else { Show-Msg (T 'g.noRepo') } }
 
 function Show-About([string]$Side) {
-    $repo = if (Test-UpdateConfigured) { $AppRepoUrl } else { '（尚未設定）' }
-    Show-Msg "Easy2USB $Side`r`n版本 v$AppVersion`r`n`r`n開源專案：$repo`r`n使用 usbipd-win 與 usbip-win2（皆為開源專案）。"
+    $repo = if (Test-UpdateConfigured) { $AppRepoUrl } else { T 'g.notSet' }
+    Show-Msg (T 'g.about' $Side $AppVersion $repo)
+}
+
+# 「語言 / Language」子選單：跟隨系統／正體中文／English，選了就重新開啟程式
+function Add-LanguageMenu($Menu, $Form, [string]$RelaunchBat) {
+    $root = New-Object System.Windows.Forms.ToolStripMenuItem (T 'g.menu.lang')
+    $cur = Get-LangSetting
+    $sysName = T ('g.lang.' + (Get-SystemLang))
+    foreach ($opt in @(@('auto', (T 'g.lang.auto' $sysName)), @('zh-TW', (T 'g.lang.zh-TW')), @('en', (T 'g.lang.en')))) {
+        $it = New-Object System.Windows.Forms.ToolStripMenuItem $opt[1]
+        $it.Tag = $opt[0]
+        $it.Checked = ($cur -eq $opt[0])
+        $it.Add_Click({
+            param($s, $e)
+            if ($s.Tag -eq (Get-LangSetting)) { return }
+            $before = $Lang
+            Set-LangSetting $s.Tag
+            if ((Resolve-Lang $s.Tag) -eq $before) { foreach ($x in $s.Owner.Items) { $x.Checked = ($x.Tag -eq $s.Tag) }; return }
+            Start-Process -FilePath (Join-Path $AppRoot $Script:LangBat) -WorkingDirectory $AppRoot
+            $Script:LangForm.Close()
+        })
+        [void]$root.DropDownItems.Add($it)
+    }
+    $Script:LangBat = $RelaunchBat; $Script:LangForm = $Form
+    [void]$Menu.Items.Add($root)
 }

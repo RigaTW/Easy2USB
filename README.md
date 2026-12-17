@@ -10,7 +10,7 @@ Easy2USB is a friendly front end for two open-source projects, downloaded automa
 - Server: [usbipd-win](https://github.com/dorssel/usbipd-win)
 - Client: [usbip-win2](https://github.com/vadimgrn/usbip-win2)
 
-> The app's interface is currently in Traditional Chinese. English UI is planned.
+> The interface is available in **English** and **Traditional Chinese**. It follows your Windows display language, and you can switch anytime under ⚙ → **語言 / Language**.
 
 ## Screenshots
 
@@ -31,6 +31,7 @@ UI preview (mockups of the v1.0 design):
 - Hyper-V VM support (Default Switch / internal switches)
 - Client remembers devices, re-attaches them in one click, and can auto-connect at Windows sign-in
 - Built-in online update from GitHub Releases, with SHA256 verification and automatic rollback
+- English and Traditional Chinese UI, following the system language or your choice
 
 ## Requirements
 
@@ -93,6 +94,7 @@ scripts/
   Common.ps1              Shared helpers
   GuiCommon.ps1           UI components, colors, update banner
   Updater.ps1             Online update (GitHub repo settings)
+  Lang.ps1                UI text in English and Traditional Chinese, language setting
   Apply-Update.ps1        Replaces files after the app closes; rolls back on failure
 ```
 

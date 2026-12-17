@@ -1,4 +1,10 @@
-# 更新紀錄
+# 更新紀錄 / Changelog
+
+## v1.1.0
+
+- 新增英文介面；預設跟隨 Windows 顯示語言，可在設定選單「語言 / Language」切換（跟隨系統／正體中文／English）
+- Added an English UI. It follows the Windows display language by default; switch under Settings → 語言 / Language (Follow system / 正體中文 / English)
+- 安裝視窗、錯誤訊息、更新提示也一併雙語化 / Installer windows, error messages and update prompts are bilingual too
 
 ## v1.0.0
 

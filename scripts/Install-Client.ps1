@@ -1,39 +1,39 @@
-﻿# USB/IP 使用者端安裝 (usbip-win2)，由 Client-GUI.ps1 呼叫
+﻿# Easy2USB client setup (usbip-win2), called by Client-GUI.ps1
 . "$PSScriptRoot\Common.ps1"
-$Host.UI.RawUI.WindowTitle = 'USB/IP 使用者端 - 安裝中'
+$Host.UI.RawUI.WindowTitle = T 'ic.title'
 
 function Fail([string]$m) { Write-Err $m; Wait-Key; exit 1 }
 
-if (-not (Test-IsAdmin)) { Fail "請用系統管理員身分執行" }
+if (-not (Test-IsAdmin)) { Fail (T 'common.needAdmin') }
 
-Write-Step "1/2 檢查系統"
+Write-Step (T 'ic.step1')
 $build = [Environment]::OSVersion.Version.Build
-if (-not [Environment]::Is64BitOperatingSystem) { Fail "只支援 64 位元 Windows" }
-if ($build -lt 18362) { Fail "需要 Windows 10 1903（組建 18362）以上，目前是 $build" }
+if (-not [Environment]::Is64BitOperatingSystem) { Fail (T 'inst.only64') }
+if ($build -lt 18362) { Fail (T 'ic.needBuild' $build) }
 $arch = Get-Arch
-Write-Ok "Windows 組建 $build，架構 $arch"
+Write-Ok (T 'ic.sysOk' $build $arch)
 
-Write-Step "2/2 安裝 usbip-win2（會安裝虛擬 USB 驅動）"
+Write-Step (T 'ic.step2')
 $exe = Get-UsbipExe
 if ($exe) {
-    Write-Ok "已經安裝：$exe"
+    Write-Ok (T 'inst.already' $exe)
 } else {
     Install-ViaWinget 'vadimgrn.usbip-win2'
     $exe = Get-UsbipExe
     if (-not $exe) {
-        Write-Warn2 "winget 安裝沒有成功，改從 GitHub 下載 ..."
+        Write-Warn2 (T 'inst.wingetFail')
         try {
             $setup = Get-GitHubAsset 'vadimgrn/usbip-win2' @("(?i)$arch.*\.exe$") -AllowPrerelease
             $p = Start-Process $setup -ArgumentList '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /SP-' -Wait -PassThru
-            if ($p.ExitCode -ne 0) { Write-Warn2 "安裝程式結束代碼 $($p.ExitCode)" }
-        } catch { Write-Err "下載或安裝失敗：$($_.Exception.Message)" }
+            if ($p.ExitCode -ne 0) { Write-Warn2 (T 'inst.exitCode' $p.ExitCode) }
+        } catch { Write-Err (T 'inst.dlFail' $_.Exception.Message) }
         $exe = Get-UsbipExe
     }
-    if (-not $exe) { Fail "安裝失敗。請到 https://github.com/vadimgrn/usbip-win2/releases 手動下載安裝。" }
-    Write-Ok "安裝完成：$exe"
+    if (-not $exe) { Fail (T 'ic.manual') }
+    Write-Ok (T 'inst.done' $exe)
 }
 
 Write-Host ""
-Write-Ok "使用者端安裝完成，這個視窗會自動關閉。"
+Write-Ok (T 'ic.finished')
 Start-Sleep -Seconds 3
 exit 0

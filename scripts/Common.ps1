@@ -1,4 +1,5 @@
 ﻿# Easy2USB 共用函式
+. "$PSScriptRoot\Lang.ps1"
 $ProgressPreference = 'SilentlyContinue'
 try { [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12 } catch {}
 
@@ -11,7 +12,7 @@ function Write-Step([string]$m) { Write-Host ""; Write-Host "==> $m" -Foreground
 function Write-Ok([string]$m)   { Write-Host "  [OK] $m" -ForegroundColor Green }
 function Write-Warn2([string]$m){ Write-Host "  [!]  $m" -ForegroundColor Yellow }
 function Write-Err([string]$m)  { Write-Host "  [X]  $m" -ForegroundColor Red }
-function Wait-Key { Write-Host ""; [void](Read-Host "按 Enter 繼續") }
+function Wait-Key { Write-Host ""; [void](Read-Host (T 'common.pressEnter')) }
 
 function Get-Arch {
     if ($env:PROCESSOR_ARCHITECTURE -eq 'ARM64' -or $env:PROCESSOR_ARCHITEW6432 -eq 'ARM64') { return 'arm64' }
@@ -42,29 +43,18 @@ function Get-LocalIPv4 {
         }
 }
 
-function Show-ServerAddresses {
-    Write-Host ("      電腦名稱：{0}（虛擬機可以直接輸入這個，重開機也不會變）" -f $env:COMPUTERNAME) -ForegroundColor Green
-    foreach ($a in (Get-LocalIPv4)) {
-        $label = if ($a.Type -eq 'VM') { 'Hyper-V 虛擬機用' } else { '區網電腦用' }
-        Write-Host ("      {0,-15}  {1}  [{2}]" -f $a.IPAddress, $a.InterfaceAlias, $label) -ForegroundColor Green
-    }
-    if (Get-LocalIPv4 | Where-Object { $_.InterfaceAlias -eq 'vEthernet (Default Switch)' }) {
-        Write-Host "      注意：Default Switch 的 IP 每次主機重開機都可能改變，虛擬機建議輸入電腦名稱" -ForegroundColor DarkYellow
-    }
-}
-
 # 允許 Hyper-V 虛擬機連入：只開在內部虛擬交換器上，且只允許同網段
 function Enable-HyperVFirewall {
     $aliases = Get-HyperVHostAdapters
     Remove-NetFirewallRule -DisplayName $FwRuleNameVM -ErrorAction SilentlyContinue
     if (-not $aliases.Count) {
-        Write-Warn2 "找不到 Hyper-V 內部虛擬交換器（Hyper-V 沒開，或虛擬機都用外部交換器）"
-        Write-Warn2 "如果虛擬機用的是外部交換器，它就跟一般區網電腦一樣，不需要這個設定"
+        Write-Warn2 (T 'hv.noSwitch1')
+        Write-Warn2 (T 'hv.noSwitch2')
         return
     }
     New-NetFirewallRule -DisplayName $FwRuleNameVM -Direction Inbound -Protocol TCP -LocalPort 3240 `
         -Action Allow -Profile Any -InterfaceAlias $aliases -RemoteAddress LocalSubnet | Out-Null
-    Write-Ok ("已允許虛擬機從這些網卡連入：{0}" -f ($aliases -join ', '))
+    Write-Ok (T 'hv.allowed' ($aliases -join ', '))
 }
 
 function Test-HyperVPresent {
@@ -73,10 +63,10 @@ function Test-HyperVPresent {
 
 function Install-ViaWinget([string]$Id) {
     if (-not (Get-Command winget -ErrorAction SilentlyContinue)) {
-        Write-Warn2 "這台電腦沒有 winget"
+        Write-Warn2 (T 'common.noWinget')
         return
     }
-    Write-Host "  使用 winget 安裝 $Id ..."
+    Write-Host ('  ' + (T 'common.winget' $Id))
     & winget install --id $Id -e --silent --accept-package-agreements --accept-source-agreements
 }
 
@@ -91,13 +81,13 @@ function Get-GitHubAsset([string]$Repo, [string[]]$Patterns, [switch]$AllowPrere
             $a = $r.assets | Where-Object { $_.name -match $pat } | Select-Object -First 1
             if ($a) {
                 $out = Join-Path $env:TEMP $a.name
-                Write-Host "  下載 $($a.name) ($($r.tag_name)) ..."
+                Write-Host ('  ' + (T 'common.downloading' $a.name $r.tag_name))
                 Invoke-WebRequest -Uri $a.browser_download_url -OutFile $out -UseBasicParsing -Headers $headers
                 return $out
             }
         }
     }
-    throw "在 $Repo 找不到符合的安裝檔"
+    throw (T 'common.noAsset' $Repo)
 }
 
 function Get-UsbipdExe {
@@ -178,7 +168,7 @@ function Invoke-Native([string]$Exe, [string[]]$ArgList, [int]$TimeoutSec = 30) 
             if ($pump) { [System.Windows.Forms.Application]::DoEvents() }
             if ($sw.Elapsed.TotalSeconds -ge $TimeoutSec) {
                 try { $p.Kill() } catch {}
-                return [pscustomobject]@{ Code = -2; Out = "逾時：超過 $TimeoutSec 秒沒有回應"; StdOut = ''; TimedOut = $true }
+                return [pscustomobject]@{ Code = -2; Out = (T 'common.timeout' $TimeoutSec); StdOut = ''; TimedOut = $true }
             }
         }
         $p.WaitForExit()
@@ -220,6 +210,7 @@ function Get-Attached {
 
 # ---------- 伺服器端共用 ----------
 # 讀取 usbipd 的裝置清單（優先用 usbipd state 的 JSON，舊版改解析 usbipd list）
+# State：none 未分享、shared 已分享、forced 已強制分享、inuse 使用中
 function Get-ServerDevices {
     $exe = Get-UsbipdExe
     if (-not $exe) { return }
@@ -229,9 +220,9 @@ function Get-ServerDevices {
     if ($s -and $s.Devices) {
         foreach ($d in $s.Devices) {
             if (-not $d.BusId) { continue }
-            $state = '未分享'
-            if ($d.PersistedGuid) { $state = '已分享'; if ($d.IsForced) { $state = '已分享（強制）' } }
-            if ($d.ClientIPAddress) { $state = '使用中' }
+            $state = 'none'
+            if ($d.PersistedGuid) { $state = 'shared'; if ($d.IsForced) { $state = 'forced' } }
+            if ($d.ClientIPAddress) { $state = 'inuse' }
             [pscustomobject]@{ BusId = $d.BusId; Desc = [string]$d.Description; State = $state; Client = [string]$d.ClientIPAddress }
         }
         return
@@ -239,7 +230,7 @@ function Get-ServerDevices {
     foreach ($l in ((Invoke-Native $exe @('list') 15).Out -split "`r?`n")) {
         if ($l -match '^\s*(\d+-[\d.]+)\s+[0-9a-fA-F]{4}:[0-9a-fA-F]{4}\s+(.+?)\s{2,}(\S.*?)\s*$') {
             $bus = $Matches[1]; $desc = $Matches[2]; $raw = $Matches[3]
-            $state = if ($raw -match '^Not shared') { '未分享' } elseif ($raw -match '^Attached') { '使用中' } elseif ($raw -match '^Shared') { '已分享' } else { $raw }
+            $state = if ($raw -match '^Attached') { 'inuse' } elseif ($raw -match '^Shared') { 'shared' } else { 'none' }
             [pscustomobject]@{ BusId = $bus; Desc = $desc; State = $state; Client = '' }
         }
     }
