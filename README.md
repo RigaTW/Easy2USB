@@ -3,34 +3,36 @@
 # Easy2USB
 
 Share USB devices plugged into one Windows PC with other PCs or Hyper-V virtual machines on your home network.
-Install, share and attach with a few clicks — no command line needed.
+One small app (`Easy2USB.exe`) does both jobs — share this PC's USB devices, or use devices shared by another PC — switch with the tabs at the top. No command line needed.
 
 Easy2USB is a friendly front end for two open-source projects, downloaded automatically during setup:
 
 - Server: [usbipd-win](https://github.com/dorssel/usbipd-win)
 - Client: [usbip-win2](https://github.com/vadimgrn/usbip-win2)
 
-> The interface is available in **English** and **Traditional Chinese**. It follows your Windows display language, and you can switch anytime under ⚙ → **語言 / Language**.
+> The interface is available in **English** and **Traditional Chinese**. It follows your Windows display language; switch anytime under ☰ → **語言 / Language**.
 
 ## Screenshots
 
-UI preview (mockups of the v1.0 design):
+**Share my USB** — on the PC with the USB devices
 
-**Server** — the PC with the USB devices
+![Share my USB](docs/images/server-en.png)
 
-![Server](docs/images/server-en.png)
+**Use remote USB** — on the PC or VM that uses them
 
-**Client** — the PC or VM that uses them
+![Use remote USB](docs/images/client-en.png)
 
-![Client](docs/images/client-en.png)
+<sub>Preview rendered with sample data; device icons appear on Windows.</sub>
 
 ## Features
 
-- One-click setup for server and client: service and firewall configured for you
+- One app, two tabs: **Share my USB** and **Use remote USB**
+- One-click setup for each side: service and firewall configured for you
 - Clear device status: not shared, shared, or in use (and by which PC)
 - Hyper-V VM support (Default Switch / internal switches)
 - Client remembers devices, re-attaches them in one click, and can auto-connect at Windows sign-in
-- Built-in online update from GitHub Releases, with SHA256 verification and automatic rollback
+- Built-in online update from GitHub Releases, with SHA256 verification
+- A single small `.exe` written in Rust — no installer, no runtime to install
 - English and Traditional Chinese UI, following the system language or your choice
 
 ## Requirements
@@ -41,14 +43,17 @@ UI preview (mockups of the v1.0 design):
 
 ## Getting started
 
-1. Download `Easy2USB-vX.Y.Z.zip` from [Releases](../../releases/latest) and **extract the whole folder**
-2. **On the PC with the USB devices:** run `Easy2USB-Server.bat` → Install → click **Share** next to a device
-3. **On the PC or VM that will use them:** run `Easy2USB-Client.bat` → Install → enter the server's PC name or IP → **Connect** → **Attach**
+1. Download `Easy2USB.exe` from [Releases](../../releases/latest) (or the `.zip` with the docs) and put it in a folder of your own, e.g. `Documents\Easy2USB`
+2. Run it (it asks for administrator rights)
+3. **On the PC with the USB devices:** open **Share my USB** → **Install** → click **Share** next to a device
+4. **On the PC or VM that will use them:** open **Use remote USB** → **Install** → enter the server's PC name or IP → **Connect** → **Attach**
+
+The same exe works on both PCs; it remembers which tab you used last.
 
 ### Hyper-V: give each VM its own USB device
 
-1. On the host, share every device you need and tick **Who can connect → Hyper-V VMs**
-2. Install the client in each VM and attach the device that VM should use
+1. On the host, use **Share my USB**: share every device you need and tick **Who can connect → Hyper-V VMs**
+2. In each VM, use **Use remote USB** and attach the device that VM should use
 3. Tick **Auto-connect at Windows sign-in** so each VM re-attaches its device after a reboot
 
 With the Default Switch, enter the host's **PC name** rather than its IP: the host's address on that switch can change after every reboot.
@@ -67,7 +72,7 @@ Things to keep in mind:
 - Switching a network to **Private** (offered during setup) also enables Windows file sharing discovery on that network — only do it on your own network.
 - Clients should only connect to servers you trust: the client installs a kernel-mode virtual USB driver.
 - Updates run with administrator rights. Maintainers: protect the GitHub account with 2FA.
-- Keep the Easy2USB folder somewhere only you can write to (e.g. inside your user folder), because auto-connect runs its scripts with elevated rights.
+- Keep `Easy2USB.exe` somewhere only you can write to (e.g. inside your user folder), because auto-connect runs it with elevated rights.
 
 ## Troubleshooting
 
@@ -82,30 +87,28 @@ Things to keep in mind:
 ## Project layout
 
 ```
-Easy2USB-Server.bat       Server launcher (asks for admin rights)
-Easy2USB-Client.bat       Client launcher
-VERSION                   Current version, compared by the updater
-scripts/
-  Server-GUI.ps1          Server window
-  Client-GUI.ps1          Client window
-  Install-Server.ps1      Installs usbipd-win, service, firewall rules
-  Install-Client.ps1      Installs usbip-win2
-  Client-AutoConnect.ps1  Auto-connect at sign-in (scheduled task)
-  Common.ps1              Shared helpers
-  GuiCommon.ps1           UI components, colors, update banner
-  Updater.ps1             Online update (GitHub repo settings)
-  Lang.ps1                UI text in English and Traditional Chinese, language setting
-  Apply-Update.ps1        Replaces files after the app closes; rolls back on failure
+src/main.rs          Entry point (also `--autoconnect` mode for the sign-in task)
+src/app.rs           Window and UI (egui)
+src/server.rs        Sharing: usbipd-win, firewall, Hyper-V
+src/client.rs        Attaching: usbip-win2, saved devices, auto-connect task
+src/update.rs        Online update from GitHub Releases
+src/i18n.rs          English / Traditional Chinese text and language setting
+src/sys.rs           Running programs with timeouts and text decoding
+src/setup.rs         Runs the embedded setup script
+installer/setup.ps1  Installs / uninstalls usbipd-win or usbip-win2 (shown in a console)
+assets/              Icon and Windows manifest (requests administrator rights)
 ```
+
+Build: `cargo build --release` on Windows (Rust stable). Output: `target/release/Easy2USB.exe`.
 
 ## Releasing (maintainers)
 
-1. Bump `VERSION` (e.g. `1.1.0`) and add notes to `CHANGELOG.md`, then push to `main`
-2. On GitHub, **Draft a new release** with a new tag matching the version (e.g. `v1.1.0`) and publish it
-3. GitHub Actions builds `Easy2USB-v1.1.0.zip` and its `.sha256` and attaches them to the release
+1. Bump `version` in `Cargo.toml` (e.g. `2.1.0`), run `cargo build` to update `Cargo.lock`, add notes to `CHANGELOG.md`, push to `main`
+2. On GitHub, **Draft a new release** with a new tag matching the version (e.g. `v2.1.0`) and publish it
+3. GitHub Actions builds `Easy2USB.exe`, `SHA256SUMS.txt` and a `.zip`, and attaches them to the release
 4. Existing users see an **update available** button the next time they open the app
 
-The tag must match `VERSION`, or the build fails.
+The tag must match the version in `Cargo.toml`, or the build fails.
 
 ## License
 

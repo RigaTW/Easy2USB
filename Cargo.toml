@@ -1,0 +1,38 @@
+[package]
+name = "easy2usb"
+version = "2.0.0"
+edition = "2021"
+description = "Share USB devices over your home network (USB/IP GUI for Windows)"
+license = "MIT"
+repository = "https://github.com/RigaTW/Easy2USB"
+
+[[bin]]
+name = "Easy2USB"
+path = "src/main.rs"
+
+[dependencies]
+eframe = { version = "=0.29.1", default-features = false, features = ["glow", "default_fonts"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+ureq = { version = "2", features = ["json"] }
+sha2 = "0.10"
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.59", features = ["Win32_Globalization"] }
+
+# Only so the code can be checked on Linux; the app itself targets Windows.
+[target.'cfg(not(windows))'.dependencies]
+eframe = { version = "=0.29.1", default-features = false, features = ["glow", "default_fonts", "x11"] }
+
+[target.'cfg(windows)'.build-dependencies]
+winres = "0.1"
+
+[features]
+# Sample data for screenshots (never in release builds): EASY2USB_TAB=client cargo run --features demo
+demo = []
+
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+strip = true

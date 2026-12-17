@@ -3,8 +3,8 @@
 # Easy2USB
 
 把一台 Windows 電腦上的 USB 裝置，透過家裡的網路給其他電腦或 Hyper-V 虛擬機使用。
-圖形介面，按鈕點一點就能完成安裝、分享和連接，不用打指令。
-介面有**正體中文**和**英文**，預設跟隨 Windows 顯示語言，也可以在設定選單「語言 / Language」自行切換。
+一個小小的程式（`Easy2USB.exe`）兩種用途都能做：分享這台電腦的 USB，或使用別台分享的 USB，用最上面的分頁切換。不用打指令。
+介面有**正體中文**和**英文**，預設跟隨 Windows 顯示語言，也可以在 ☰ 選單「語言 / Language」自行切換。
 
 底層使用兩個開源專案（安裝時自動下載）：
 
@@ -13,23 +13,25 @@
 
 ## 畫面示意
 
-v1.0 介面設計示意圖：
+**分享這台的 USB**：在 USB 插著的那台使用
 
-**伺服器端**：USB 插著的那台
+![分享這台的 USB](docs/images/server-zh-TW.png)
 
-![伺服器端](docs/images/server-zh-TW.png)
+**使用別台的 USB**：在要用 USB 的電腦或虛擬機使用
 
-**使用者端**：要用 USB 的電腦或虛擬機
+![使用別台的 USB](docs/images/client-zh-TW.png)
 
-![使用者端](docs/images/client-zh-TW.png)
+<sub>以範例資料產生的預覽畫面；裝置圖示在 Windows 上才會顯示。</sub>
 
 ## 功能
 
-- 一鍵安裝伺服器端／使用者端，自動設定服務和防火牆
+- 一個程式、兩個分頁：「分享這台的 USB」和「使用別台的 USB」
+- 兩邊都能一鍵安裝，自動設定服務和防火牆
 - 裝置狀態一目了然：未分享、已分享、使用中（並顯示是哪台電腦在用）
 - 支援 Hyper-V 虛擬機（Default Switch／內部交換器）
 - 使用者端可以記住裝置、一鍵重新連接，也能在登入 Windows 時自動連接
-- 內建線上更新：從 GitHub Releases 下載，驗證 SHA256，失敗自動還原
+- 內建線上更新：從 GitHub Releases 下載並驗證 SHA256
+- 單一個用 Rust 寫的小 `.exe`，不用安裝、不用另外裝執行環境
 - 正體中文／英文介面，跟隨系統或自行選擇
 
 ## 需求
@@ -40,14 +42,17 @@ v1.0 介面設計示意圖：
 
 ## 下載與使用
 
-1. 到 [Releases](../../releases/latest) 下載最新的 `Easy2USB-vX.Y.Z.zip`，**整個資料夾解壓縮**出來
-2. **USB 插著的那台**：雙擊 `Easy2USB-Server.bat` → 按「安裝」→ 在清單裡按「分享」
-3. **要用 USB 的那台**：雙擊 `Easy2USB-Client.bat` → 按「安裝」→ 輸入伺服器的電腦名稱或 IP → 按「連線」→ 按「連接」
+1. 到 [Releases](../../releases/latest) 下載 `Easy2USB.exe`（或含說明文件的 `.zip`），放到自己的資料夾，例如 `文件\Easy2USB`
+2. 雙擊執行（會要求系統管理員權限）
+3. **USB 插著的那台**：切到「分享這台的 USB」→ 按「安裝」→ 在清單裡按「分享」
+4. **要用 USB 的那台**：切到「使用別台的 USB」→ 按「安裝」→ 輸入伺服器的電腦名稱或 IP → 按「連線」→ 按「連接」
+
+兩台電腦用的是同一個 exe，程式會記住你上次用的分頁。
 
 ### Hyper-V：多個 USB 分給多台虛擬機
 
-1. 主機用伺服器端分享所有要用的 USB，勾選「允許誰連進來 → Hyper-V 虛擬機」
-2. 每台虛擬機各自安裝使用者端，連接自己要用的那一個
+1. 主機在「分享這台的 USB」分享所有要用的 USB，勾選「允許誰連進來 → Hyper-V 虛擬機」
+2. 每台虛擬機在「使用別台的 USB」連接自己要用的那一個
 3. 勾選「登入 Windows 時自動連接」，虛擬機開機就會自動接上
 
 虛擬機用 Default Switch 時，建議輸入主機的**電腦名稱**，因為主機在那個網段的 IP 每次重開機都可能改變。
@@ -66,7 +71,7 @@ v1.0 介面設計示意圖：
 - 安裝時如果選擇把網路改成「私人」，Windows 的檔案分享、網路探索也會跟著對同網段開放，請只在自己家的網路這樣改。
 - 使用者端會安裝核心層的虛擬 USB 驅動，請只連你自己信任的伺服器。
 - 更新以系統管理員權限執行。維護者請務必替 GitHub 帳號開啟兩步驟驗證（2FA）。
-- 請把 Easy2USB 資料夾放在只有你能修改的地方（例如自己的使用者資料夾），因為「自動連接」會以最高權限執行裡面的腳本。
+- 請把 `Easy2USB.exe` 放在只有你能修改的地方（例如自己的使用者資料夾），因為「自動連接」會以最高權限執行它。
 
 ## 常見問題
 
@@ -81,30 +86,28 @@ v1.0 介面設計示意圖：
 ## 專案結構
 
 ```
-Easy2USB-Server.bat       伺服器端啟動程式（自動要求系統管理員權限）
-Easy2USB-Client.bat       使用者端啟動程式
-VERSION                   目前版本，線上更新用它比對
-scripts/
-  Server-GUI.ps1          伺服器端介面
-  Client-GUI.ps1          使用者端介面
-  Install-Server.ps1      安裝 usbipd-win、服務、防火牆
-  Install-Client.ps1      安裝 usbip-win2
-  Client-AutoConnect.ps1  登入時自動連接（排程工作呼叫）
-  Common.ps1              共用函式
-  GuiCommon.ps1           介面元件、配色、更新提示
-  Updater.ps1             線上更新（含 GitHub 專案設定）
-  Lang.ps1                正體中文／英文介面文字與語言設定
-  Apply-Update.ps1        關閉主程式後覆蓋檔案、失敗自動還原
+src/main.rs          程式進入點（也包含登入時自動連接用的 --autoconnect 模式）
+src/app.rs           視窗與介面（egui）
+src/server.rs        分享端：usbipd-win、防火牆、Hyper-V
+src/client.rs        使用端：usbip-win2、記住的裝置、自動連接排程
+src/update.rs        從 GitHub Releases 線上更新
+src/i18n.rs          正體中文／英文介面文字與語言設定
+src/sys.rs           執行外部程式（逾時、文字編碼）
+src/setup.rs         執行內嵌的安裝腳本
+installer/setup.ps1  安裝／移除 usbipd-win 或 usbip-win2（在主控台視窗顯示進度）
+assets/              圖示與 Windows manifest（要求系統管理員權限）
 ```
+
+編譯：在 Windows 上執行 `cargo build --release`（Rust stable），產出 `target/release/Easy2USB.exe`。
 
 ## 發佈新版本（維護者）
 
-1. 修改 `VERSION`（例如 `1.1.0`），在 `CHANGELOG.md` 寫下變更，推上 `main`
-2. 在 GitHub 網頁「Draft a new release」，新建和版本相同的 tag（例如 `v1.1.0`），按發佈
-3. GitHub Actions 會自動打包 `Easy2USB-v1.1.0.zip` 與 `.sha256`，附加到 Release
+1. 修改 `Cargo.toml` 的 `version`（例如 `2.1.0`），執行 `cargo build` 更新 `Cargo.lock`，在 `CHANGELOG.md` 寫下變更，推上 `main`
+2. 在 GitHub 網頁「Draft a new release」，新建和版本相同的 tag（例如 `v2.1.0`），按發佈
+3. GitHub Actions 會自動編譯並附上 `Easy2USB.exe`、`SHA256SUMS.txt` 和 `.zip`
 4. 舊版使用者下次打開程式，就會看到「有新版本」按鈕
 
-tag 必須和 `VERSION` 一致，否則打包會失敗。
+tag 必須和 `Cargo.toml` 的版本一致，否則編譯會失敗。
 
 ## 授權
 

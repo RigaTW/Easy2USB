@@ -1,6 +1,4 @@
-dist/
+/target
+/dist
 *.zip
 *.log
-Thumbs.db
-.vs/
-.vscode/

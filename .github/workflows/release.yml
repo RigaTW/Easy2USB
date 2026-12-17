@@ -9,28 +9,44 @@ permissions:
 
 jobs:
   release:
-    runs-on: ubuntu-latest
+    runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
+      - uses: Swatinem/rust-cache@v2
 
-      - name: Check VERSION matches tag
+      - name: Check version
+        shell: pwsh
         run: |
-          TAG="${GITHUB_REF_NAME#v}"
-          FILE="$(tr -d '\r\n ' < VERSION)"
-          if [ "$TAG" != "$FILE" ]; then echo "VERSION ($FILE) does not match tag ($TAG)"; exit 1; fi
+          $tag = "$env:GITHUB_REF_NAME".TrimStart('v')
+          $ver = (Select-String -Path Cargo.toml -Pattern '^version\s*=\s*"(.+)"' | Select-Object -First 1).Matches[0].Groups[1].Value
+          if (-not $tag.StartsWith($ver)) { throw "Cargo.toml version $ver does not match tag $tag" }
 
-      - name: Build package
+      - name: Build
+        run: cargo build --release --locked
+
+      - name: Package
+        shell: pwsh
         run: |
-          NAME="Easy2USB-v${GITHUB_REF_NAME#v}"
-          mkdir -p dist/Easy2USB
-          cp -r Easy2USB-Server.bat Easy2USB-Client.bat VERSION LICENSE README.md README.zh-TW.md CHANGELOG.md scripts dist/Easy2USB/
-          cd dist
-          zip -r -X "$NAME.zip" Easy2USB
-          sha256sum "$NAME.zip" > "$NAME.zip.sha256"
+          $v = "$env:GITHUB_REF_NAME".TrimStart('v')
+          New-Item -ItemType Directory -Force dist/Easy2USB | Out-Null
+          Copy-Item target/release/Easy2USB.exe dist/
+          Copy-Item target/release/Easy2USB.exe, README.md, README.zh-TW.md, LICENSE, CHANGELOG.md dist/Easy2USB/
+          Set-Content dist/Easy2USB/VERSION $v
+          # Launchers so v1.x (PowerShell) installs can update into v2 and keep their shortcuts
+          foreach ($n in 'Easy2USB-Server.bat', 'Easy2USB-Client.bat') {
+            Set-Content "dist/Easy2USB/$n" -Encoding ascii -Value "@echo off`r`nstart `"`" `"%~dp0Easy2USB.exe`""
+          }
+          Compress-Archive -Path dist/Easy2USB -DestinationPath "dist/Easy2USB-v$v.zip"
+          $h = (Get-FileHash dist/Easy2USB.exe -Algorithm SHA256).Hash.ToLower()
+          Set-Content dist/SHA256SUMS.txt "$h  Easy2USB.exe"
+          $z = (Get-FileHash "dist/Easy2USB-v$v.zip" -Algorithm SHA256).Hash.ToLower()
+          Set-Content "dist/Easy2USB-v$v.zip.sha256" "$z  Easy2USB-v$v.zip"
 
       - uses: softprops/action-gh-release@v2
         with:
           files: |
+            dist/Easy2USB.exe
+            dist/SHA256SUMS.txt
             dist/*.zip
-            dist/*.sha256
+            dist/*.zip.sha256
           generate_release_notes: true
