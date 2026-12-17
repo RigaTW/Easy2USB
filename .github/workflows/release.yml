@@ -1,0 +1,36 @@
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check VERSION matches tag
+        run: |
+          TAG="${GITHUB_REF_NAME#v}"
+          FILE="$(tr -d '\r\n ' < VERSION)"
+          if [ "$TAG" != "$FILE" ]; then echo "VERSION ($FILE) does not match tag ($TAG)"; exit 1; fi
+
+      - name: Build package
+        run: |
+          NAME="Easy2USB-v${GITHUB_REF_NAME#v}"
+          mkdir -p dist/Easy2USB
+          cp -r Easy2USB-Server.bat Easy2USB-Client.bat VERSION LICENSE README.md CHANGELOG.md scripts dist/Easy2USB/
+          cd dist
+          zip -r -X "$NAME.zip" Easy2USB
+          sha256sum "$NAME.zip" > "$NAME.zip.sha256"
+
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            dist/*.zip
+            dist/*.sha256
+          generate_release_notes: true
