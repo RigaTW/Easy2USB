@@ -16,9 +16,13 @@ Easy2USB is a friendly front end for two open-source projects, downloaded automa
 
 UI preview (mockups of the v1.0 design):
 
-| Server — the PC with the USB devices | Client — the PC or VM that uses them |
-| --- | --- |
-| ![Server](docs/images/server-en.png) | ![Client](docs/images/client-en.png) |
+**Server** — the PC with the USB devices
+
+![Server](docs/images/server-en.png)
+
+**Client** — the PC or VM that uses them
+
+![Client](docs/images/client-en.png)
 
 ## Features
 

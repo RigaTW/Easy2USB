@@ -14,9 +14,13 @@
 
 v1.0 介面設計示意圖：
 
-| 伺服器端：USB 插著的那台 | 使用者端：要用 USB 的電腦或虛擬機 |
-| --- | --- |
-| ![伺服器端](docs/images/server-zh-TW.png) | ![使用者端](docs/images/client-zh-TW.png) |
+**伺服器端**：USB 插著的那台
+
+![伺服器端](docs/images/server-zh-TW.png)
+
+**使用者端**：要用 USB 的電腦或虛擬機
+
+![使用者端](docs/images/client-zh-TW.png)
 
 ## 功能
 
