@@ -1,7 +1,7 @@
 ﻿# Easy2USB 線上更新（從 GitHub Releases 下載最新版）
 
 # ===== 發佈設定：GitHub 帳號與專案名稱 =====
-$Script:AppRepoOwner = 'YOUR_GITHUB_NAME'
+$Script:AppRepoOwner = 'RigaTW'
 $Script:AppRepoName  = 'Easy2USB'
 # ===========================================
 
